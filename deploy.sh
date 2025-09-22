@@ -53,10 +53,12 @@ do
     REQUEST_ID=$(grep -Fi Lambda-Runtime-Aws-Request-Id "$HEADERS" | tr -d '[:space:]' | cut -d: -f2)
 
     # Execute the bash script and capture the output
-    OUTPUT=$(bash madlibs.sh)
+    set +e
+    OUTPUT="$(bash madlibs.sh 2>&1 | sed ':a;N;$!ba;s/\n/\\n/g; s/"/\\"/g' )"
+    set -e
 
     # Send the response back to the Lambda runtime API
-    RESPONSE="{\"statusCode\": 200, \"body\": \"$OUTPUT\"}"
+    RESPONSE="{\"statusCode\": 200, \"body\": \"$OUTPUT\", \"headers\":{\"content-type\": \"text/html\"}}"
     curl -X POST "http://${AWS_LAMBDA_RUNTIME_API}/2018-06-01/runtime/invocation/$REQUEST_ID/response" -d "$RESPONSE"
 done
 EOF
